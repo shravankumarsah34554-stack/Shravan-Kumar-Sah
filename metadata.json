@@ -1,0 +1,6 @@
+{
+  "name": "GRAND GT",
+  "description": "Premium gaming and education platform featuring official YouTube and Telegram channels, gaming files, YouTube Live, structured study materials by class and subject, real-time updates, and a secure admin portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Global platform configuration including official social links, YouTube Live stream settings, and info pages.",
+      "type": "object",
+      "properties": {
+        "youtubeUrl": { "type": "string", "description": "Official GRAND GT YouTube channel URL." },
+        "telegramUrl": { "type": "string", "description": "Official GRAND GT Telegram channel URL." },
+        "whatsappChannelUrl": { "type": "string", "description": "Admin-configured WhatsApp Channel URL (empty if not configured)." },
+        "whatsappGroupUrl": { "type": "string", "description": "Admin-configured WhatsApp Group URL (empty if not configured)." },
+        "youtubeLiveUrl": { "type": "string", "description": "Active YouTube Live stream URL (empty when offline)." },
+        "youtubeLiveTitle": { "type": "string", "description": "Title of the current or upcoming YouTube Live stream." },
+        "liveActive": { "type": "boolean", "description": "Whether a YouTube Live stream is currently active." },
+        "contactEmail": { "type": "string", "description": "Support contact email address." },
+        "privacyPolicyText": { "type": "string", "description": "Privacy policy copy shown in Settings." },
+        "aboutText": { "type": "string", "description": "About GRAND GT copy shown in Settings." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["youtubeUrl", "telegramUrl", "whatsappChannelUrl", "whatsappGroupUrl", "youtubeLiveUrl", "youtubeLiveTitle", "liveActive", "contactEmail", "privacyPolicyText", "aboutText", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Admin-managed category for Gaming files or Study materials.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Category display name." },
+        "section": { "type": "string", "enum": ["GAMING", "STUDY"], "description": "Target app section." },
+        "description": { "type": "string", "description": "Short description of the category." },
+        "sortOrder": { "type": "integer", "description": "Display ordering index." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["name", "section", "description", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "GamingFile": {
+      "title": "GamingFile",
+      "description": "Downloadable gaming resource (APK, ZIP, PDF, Image, Video, or Other) managed by admins.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "File display name." },
+        "description": { "type": "string", "description": "Detailed description of the gaming file." },
+        "fileUrl": { "type": "string", "description": "Direct HTTPS download URL (Firebase Storage or configured mirror)." },
+        "fileSize": { "type": "string", "description": "Formatted file size (e.g. 24.5 MB)." },
+        "fileType": { "type": "string", "enum": ["APK", "ZIP", "PDF", "IMAGE", "VIDEO", "OTHER"], "description": "Supported file format." },
+        "category": { "type": "string", "description": "Gaming file category name." },
+        "uploadDateLabel": { "type": "string", "description": "Readable upload date label." },
+        "downloadCount": { "type": "integer", "description": "Total recorded downloads." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["title", "description", "fileUrl", "fileSize", "fileType", "category", "uploadDateLabel", "downloadCount", "createdAt", "updatedAt"]
+    },
+    "StudyMaterial": {
+      "title": "StudyMaterial",
+      "description": "Educational resource organized by Class, Subject, Chapter, and Material Type.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Material title." },
+        "description": { "type": "string", "description": "Summary of the study material." },
+        "className": { "type": "string", "description": "Academic class or grade level." },
+        "subject": { "type": "string", "description": "Subject name." },
+        "chapter": { "type": "string", "description": "Chapter name or number." },
+        "materialType": { "type": "string", "enum": ["NOTES", "PDF_BOOK", "CHAPTER_MATERIAL", "IMPORTANT_QUESTIONS", "VIDEO", "IMAGE", "LINK", "ANNOUNCEMENT"], "description": "Kind of educational material." },
+        "fileUrl": { "type": "string", "description": "Direct HTTPS URL for PDF, image, video, or reference link." },
+        "fileSize": { "type": "string", "description": "Formatted file size if applicable." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["title", "description", "className", "subject", "chapter", "materialType", "fileUrl", "fileSize", "createdAt", "updatedAt"]
+    },
+    "UpdateItem": {
+      "title": "UpdateItem",
+      "description": "Dynamic gaming news, app update, announcement, or study notice.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Update headline." },
+        "body": { "type": "string", "description": "Full update message." },
+        "category": { "type": "string", "enum": ["GAMING_NEWS", "APP_UPDATE", "ANNOUNCEMENT", "IMPORTANT_NOTICE", "STUDY_ANNOUNCEMENT"], "description": "Update category." },
+        "priority": { "type": "string", "enum": ["NORMAL", "HIGH", "URGENT"], "description": "Visual urgency level." },
+        "actionUrl": { "type": "string", "description": "Optional external HTTPS link." },
+        "pinned": { "type": "boolean", "description": "Whether the update is pinned on top." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["title", "body", "category", "priority", "pinned", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Published notification alert across Gaming, Study, Updates, or YouTube Live.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Notification title." },
+        "message": { "type": "string", "description": "Notification body message." },
+        "type": { "type": "string", "enum": ["NEW_GAMING_FILE", "NEW_STUDY_MATERIAL", "NEW_ANNOUNCEMENT", "GAMING_UPDATE", "IMPORTANT_NOTIFICATION", "YOUTUBE_LIVE"], "description": "Notification category." },
+        "targetSection": { "type": "string", "enum": ["HOME", "GAMING", "STUDY", "UPDATES"], "description": "Section to open when tapped." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["title", "message", "type", "targetSection", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator registry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Verified administrator email." },
+        "role": { "type": "string", "enum": ["ADMIN"], "description": "Administrator role." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["email", "role", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Global application configuration document (document ID 'main'). Publicly readable, admin writable."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Admin-defined categories for Gaming and Study sections."
+    },
+    "/gaming_files/{fileId}": {
+      "schema": { "$ref": "#/entities/GamingFile" },
+      "description": "Gaming files catalog (APK, ZIP, PDF, Image, Video, Other)."
+    },
+    "/study_materials/{materialId}": {
+      "schema": { "$ref": "#/entities/StudyMaterial" },
+      "description": "Structured educational materials organized by Class -> Subject -> Chapter."
+    },
+    "/updates/{updateId}": {
+      "schema": { "$ref": "#/entities/UpdateItem" },
+      "description": "Gaming news, app updates, announcements, and notices."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Real-time notification feed published by administrators."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized administrator records checked by security rules."
+    }
+  }
+}

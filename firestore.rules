@@ -1,0 +1,299 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'shravankumarsah34554@gmail.com' &&
+         request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidOptionalUrl(url) {
+      return url is string && url.size() <= 1000 && (url == "" || url.matches('^https?://.*'));
+    }
+
+    function isValidRequiredUrl(url) {
+      return url is string && url.size() >= 8 && url.size() <= 1000 && url.matches('^https?://.*');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- ENTITY VALIDATION HELPERS ---
+    function isValidAppConfig(data) {
+      return isValidRequiredUrl(data.youtubeUrl) &&
+             isValidRequiredUrl(data.telegramUrl) &&
+             isValidOptionalUrl(data.whatsappChannelUrl) &&
+             isValidOptionalUrl(data.whatsappGroupUrl) &&
+             isValidOptionalUrl(data.youtubeLiveUrl) &&
+             data.youtubeLiveTitle is string && data.youtubeLiveTitle.size() <= 160 &&
+             data.liveActive is bool &&
+             data.contactEmail is string && data.contactEmail.size() <= 120 &&
+             data.privacyPolicyText is string && data.privacyPolicyText.size() <= 4000 &&
+             data.aboutText is string && data.aboutText.size() <= 2000;
+    }
+
+    function isValidCategory(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.section in ['GAMING', 'STUDY'] &&
+             data.description is string && data.description.size() <= 200 &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000;
+    }
+
+    function isValidGamingFile(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() <= 1000 &&
+             isValidRequiredUrl(data.fileUrl) &&
+             data.fileSize is string && data.fileSize.size() >= 1 && data.fileSize.size() <= 40 &&
+             data.fileType in ['APK', 'ZIP', 'PDF', 'IMAGE', 'VIDEO', 'OTHER'] &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.uploadDateLabel is string && data.uploadDateLabel.size() >= 1 && data.uploadDateLabel.size() <= 40 &&
+             data.downloadCount is int && data.downloadCount >= 0;
+    }
+
+    function isValidStudyMaterial(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.description is string && data.description.size() <= 1200 &&
+             data.className is string && data.className.size() >= 1 && data.className.size() <= 60 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60 &&
+             data.chapter is string && data.chapter.size() >= 1 && data.chapter.size() <= 100 &&
+             data.materialType in ['NOTES', 'PDF_BOOK', 'CHAPTER_MATERIAL', 'IMPORTANT_QUESTIONS', 'VIDEO', 'IMAGE', 'LINK', 'ANNOUNCEMENT'] &&
+             isValidOptionalUrl(data.fileUrl) &&
+             data.fileSize is string && data.fileSize.size() <= 40;
+    }
+
+    function isValidUpdateItem(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 3000 &&
+             data.category in ['GAMING_NEWS', 'APP_UPDATE', 'ANNOUNCEMENT', 'IMPORTANT_NOTICE', 'STUDY_ANNOUNCEMENT'] &&
+             data.priority in ['NORMAL', 'HIGH', 'URGENT'] &&
+             (!('actionUrl' in data) || isValidOptionalUrl(data.actionUrl)) &&
+             data.pinned is bool;
+    }
+
+    function isValidAppNotification(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+             data.type in ['NEW_GAMING_FILE', 'NEW_STUDY_MATERIAL', 'NEW_ANNOUNCEMENT', 'GAMING_UPDATE', 'IMPORTANT_NOTIFICATION', 'YOUTUBE_LIVE'] &&
+             data.targetSection in ['HOME', 'GAMING', 'STUDY', 'UPDATES'];
+    }
+
+    function isValidAdminUser(data) {
+      return data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.role == 'ADMIN';
+    }
+
+    // --- COLLECTIONS ---
+
+    match /app_config/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if true;
+
+      allow create: if isAdmin() &&
+                       isValidId(configId) &&
+                       incoming().keys().hasAll([
+                         'youtubeUrl', 'telegramUrl', 'whatsappChannelUrl', 'whatsappGroupUrl',
+                         'youtubeLiveUrl', 'youtubeLiveTitle', 'liveActive',
+                         'contactEmail', 'privacyPolicyText', 'aboutText', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'youtubeUrl', 'telegramUrl', 'whatsappChannelUrl', 'whatsappGroupUrl',
+                         'youtubeLiveUrl', 'youtubeLiveTitle', 'liveActive',
+                         'contactEmail', 'privacyPolicyText', 'aboutText', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidAppConfig(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(configId) &&
+                       isValidAppConfig(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'youtubeUrl', 'telegramUrl', 'whatsappChannelUrl', 'whatsappGroupUrl',
+                         'youtubeLiveUrl', 'youtubeLiveTitle', 'liveActive',
+                         'contactEmail', 'privacyPolicyText', 'aboutText', 'updatedAt'
+                       ]);
+
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+
+      allow create: if isAdmin() &&
+                       isValidId(categoryId) &&
+                       incoming().keys().hasAll(['name', 'section', 'description', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'section', 'description', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidCategory(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(categoryId) &&
+                       isValidCategory(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'section', 'description', 'sortOrder', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    match /gaming_files/{fileId} {
+      allow get: if isValidId(fileId);
+      allow list: if true;
+
+      allow create: if isAdmin() &&
+                       isValidId(fileId) &&
+                       incoming().keys().hasAll([
+                         'title', 'description', 'fileUrl', 'fileSize', 'fileType',
+                         'category', 'uploadDateLabel', 'downloadCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'title', 'description', 'fileUrl', 'fileSize', 'fileType',
+                         'category', 'uploadDateLabel', 'downloadCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidGamingFile(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(fileId) &&
+                       isValidGamingFile(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'description', 'fileUrl', 'fileSize', 'fileType',
+                         'category', 'uploadDateLabel', 'downloadCount', 'updatedAt'
+                       ]);
+
+      allow delete: if isAdmin() && isValidId(fileId);
+    }
+
+    match /study_materials/{materialId} {
+      allow get: if isValidId(materialId);
+      allow list: if true;
+
+      allow create: if isAdmin() &&
+                       isValidId(materialId) &&
+                       incoming().keys().hasAll([
+                         'title', 'description', 'className', 'subject', 'chapter',
+                         'materialType', 'fileUrl', 'fileSize', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'title', 'description', 'className', 'subject', 'chapter',
+                         'materialType', 'fileUrl', 'fileSize', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidStudyMaterial(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(materialId) &&
+                       isValidStudyMaterial(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'description', 'className', 'subject', 'chapter',
+                         'materialType', 'fileUrl', 'fileSize', 'updatedAt'
+                       ]);
+
+      allow delete: if isAdmin() && isValidId(materialId);
+    }
+
+    match /updates/{updateId} {
+      allow get: if isValidId(updateId);
+      allow list: if true;
+
+      allow create: if isAdmin() &&
+                       isValidId(updateId) &&
+                       incoming().keys().hasAll(['title', 'body', 'category', 'priority', 'pinned', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'body', 'category', 'priority', 'actionUrl', 'pinned', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUpdateItem(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(updateId) &&
+                       isValidUpdateItem(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'body', 'category', 'priority', 'actionUrl', 'pinned', 'updatedAt'
+                       ]);
+
+      allow delete: if isAdmin() && isValidId(updateId);
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId);
+      allow list: if true;
+
+      allow create: if isAdmin() &&
+                       isValidId(notificationId) &&
+                       incoming().keys().hasAll(['title', 'message', 'type', 'targetSection', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'message', 'type', 'targetSection', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidAppNotification(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(notificationId) &&
+                       isValidAppNotification(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'message', 'type', 'targetSection', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(notificationId);
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isSignedIn() && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       isValidId(adminId) &&
+                       incoming().keys().hasAll(['email', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['email', 'role', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidAdminUser(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(adminId) &&
+                       isValidAdminUser(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+  }
+}

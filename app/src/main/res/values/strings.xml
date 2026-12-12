@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">GRAND GT</string>
+    <string name="app_tagline">GAMING &amp; STUDY ARENA</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_gaming">Gaming</string>
+    <string name="nav_study">Study</string>
+    <string name="nav_updates">Updates</string>
+    <string name="nav_settings">Settings</string>
+    <string name="youtube_channel_url">https://youtube.com/@gt_fill?si=V0ybaKFLX5H6DE-7</string>
+    <string name="telegram_channel_url">https://t.me/GT_FILL</string>
+    <string name="app_version_label">1.0.0</string>
+    <string name="default_contact_email">support@grandgt.app</string>
+    <string name="default_about_text">GRAND GT is a unified Gaming and Study platform delivering curated gaming files, live streams, community channels, and structured class-wise educational resources.</string>
+    <string name="default_privacy_policy">GRAND GT respects your privacy. Normal browsing requires no registration or personal account. Downloads are saved using Android system DownloadManager, and administrative access is protected by Firebase Authentication and server-side Firestore security rules.</string>
+    <string name="share_app_text">Check out GRAND GT — the ultimate Gaming &amp; Study hub! Watch live on YouTube: https://youtube.com/@gt_fill?si=V0ybaKFLX5H6DE-7 and join Telegram: https://t.me/GT_FILL</string>
+</resources>
